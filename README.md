@@ -1,13 +1,7 @@
 # CryptidAlpha
 
-A compact browser-playable demo of **Cryptid Duel**.
+The browser-playable **Cryptid Duel** game exported from Claude.
 
-## Play locally
+## Play
 
-Open `index.html` in a browser, or run a local server:
-
-```bash
-python3 -m http.server 8000
-```
-
-Then visit `http://localhost:8000`.
+Visit the [GitHub Pages game](https://csbryant945.github.io/CryptidAlpha/).
