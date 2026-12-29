@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cryptid Duel</title>
+  <style>
+    :root {
+      --ink: #18251d;
+      --paper: #efe8d2;
+      --moss: #536c4a;
+      --gold: #dcae50;
+      --red: #943f33;
+      --blue: #5d7e88;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      background:
+        radial-gradient(circle at 10% 10%, rgba(255,255,255,.5), transparent 22rem),
+        linear-gradient(135deg, #ccd2ad, #7d946e);
+    }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 22px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 14px;
+    }
+    h1 { margin: 0; letter-spacing: .08em; text-transform: uppercase; }
+    .stats { display: flex; gap: 8px; }
+    .stat {
+      background: rgba(239,232,210,.92); border: 1px solid rgba(24,37,29,.35);
+      border-radius: 999px; padding: 8px 13px; font-weight: bold;
+    }
+    .board {
+      display: grid; grid-template-columns: 1fr 260px; gap: 14px;
+      background: rgba(24,37,29,.14); border-radius: 18px; padding: 14px;
+    }
+    .game { min-width: 0; }
+    .enemy, .player {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      min-height: 170px; padding: 10px;
+      background: rgba(239,232,210,.22); border-radius: 12px;
+    }
+    .locations {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      margin: 8px 0;
+    }
+    .location {
+      min-height: 112px; border: 2px dashed rgba(239,232,210,.75);
+      border-radius: 12px; padding: 8px; text-align: center;
+      background: rgba(36,56,43,.48); color: #fff8dc; cursor: pointer;
+    }
+    .location.playable { border-style: solid; border-color: var(--gold); box-shadow: 0 0 18px rgba(220,174,80,.55); }
+    .location-name { font-size: 1.08rem; font-weight: bold; }
+    .score { display: flex; justify-content: space-between; margin-top: 6px; }
+    .hand {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      padding: 10px 0 0;
+    }
+    .card {
+      min-height: 150px; border: 2px solid #26362a; border-radius: 10px;
+      background: var(--paper); padding: 8px; cursor: pointer;
+      box-shadow: 0 5px 12px rgba(24,37,29,.22);
+      transition: transform .12s, box-shadow .12s;
+      position: relative;
+    }
+    .card:hover { transform: translateY(-4px); }
+    .card.selected { outline: 4px solid var(--gold); transform: translateY(-7px); }
+    .card.used { opacity: .55; cursor: default; }
+    .card-title { font-weight: bold; min-height: 38px; }
+    .power {
+      position: absolute; right: 7px; bottom: 7px;
+      width: 38px; height: 38px; border-radius: 50%;
+      display: grid; place-items: center; color: white;
+      background: var(--red); font-size: 1.15rem; font-weight: bold;
+    }
+    .ability { font-size: .78rem; line-height: 1.25; margin-top: 8px; }
+    .type { color: var(--moss); font-size: .72rem; font-weight: bold; text-transform: uppercase; }
+    aside {
+      background: rgba(239,232,210,.92); border: 1px solid rgba(24,37,29,.3);
+      border-radius: 12px; padding: 12px;
+    }
+    aside h2 { margin: 6px 0 12px; }
+    .rule { border-top: 1px solid rgba(24,37,29,.18); padding: 9px 0; font-size: .86rem; }
+    .message { min-height: 42px; font-weight: bold; margin: 10px 0 4px; text-align: center; }
+    button {
+      border: 0; border-radius: 999px; background: var(--ink); color: white;
+      padding: 10px 16px; font: bold 1rem Georgia, serif; cursor: pointer;
+    }
+    button:disabled { opacity: .45; cursor: default; }
+    .controls { display: flex; gap: 8px; justify-content: center; }
+    @media (max-width: 800px) {
+      .board { grid-template-columns: 1fr; }
+      aside { order: -1; }
+      .hand { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <h1>Cryptid Duel</h1>
+      <div class="stats">
+        <div class="stat">Turn <span id="turn">1</span>/6</div>
+        <div class="stat">Energy: <span id="energy">1</span></div>
+      </div>
+    </header>
+    <div class="board">
+      <section class="game">
+        <div class="enemy" id="enemy"></div>
+        <div class="locations" id="locations"></div>
+        <div class="player" id="player"></div>
+        <div class="hand" id="hand"></div>
+        <div class="message" id="message">Tap a card, then a location.</div>
+        <div class="controls">
+          <button id="endTurn">End turn</button>
+          <button id="newGame">New game</button>
+        </div>
+      </section>
+      <aside>
+        <h2>Abilities</h2>
+        <div class="rule"><b>Flying:</b> move once per game.</div>
+        <div class="rule"><b>Prowling:</b> +1 if played the turn drawn.</div>
+        <div class="rule"><b>Swimming:</b> +1 per other swimmer.</div>
+        <div class="rule"><b>Spectral:</b> power cannot be lowered.</div>
+        <div class="rule"><b>Burrowing:</b> +2 once when an enemy is later played there.</div>
+      </aside>
+    </div>
+  </main>
+  <script>
+    const library = [
+      {name:"Mothman", power:4, ability:"Flying"},
+      {name:"Loch Ness Beast", power:3, ability:"Swimming"},
+      {name:"Jersey Devil", power:3, ability:"Prowling"},
+      {name:"Chupacabra", power:4, ability:"Prowling"},
+      {name:"Wampus Cat", power:5, ability:"Spectral"},
+      {name:"Olgoi-Khorkhoi", power:3, ability:"Burrowing"},
+      {name:"Selkie", power:2, ability:"Swimming"},
+      {name:"Forest Goblin", power:2, ability:"Prowling"},
+      {name:"Spectral Owl", power:3, ability:"Flying"},
+      {name:"River Kelpie", power:4, ability:"Swimming"},
+      {name:"Shadow Hound", power:4, ability:"Spectral"},
+      {name:"Mole Cryptid", power:2, ability:"Burrowing"}
+    ];
+    const locationNames = ["Moonlit Marsh", "Forgotten Forest", "Nightmarket Ruins"];
+    let state;
+
+    function shuffled(items) {
+      return [...items].sort(() => Math.random() - .5);
+    }
+    function power(card, locationIndex) {
+      let value = card.power;
+      if (card.ability === "Prowling") value += 1;
+      if (card.ability === "Swimming") {
+        const swimmers = state.player.filter(c => c && c.ability === "Swimming").length;
+        value += swimmers;
+      }
+      if (card.ability === "Burrowing") value += locationBurrowBonus(locationIndex);
+      return value;
+    }
+    function locationBurrowBonus(index) {
+      return state.enemy[index] ? 2 : 0;
+    }
+    function newGame() {
+      const deck = shuffled(library).map((card, i) => ({...card, id:i, used:false, moveUsed:false}));
+      state = {
+        turn: 1, energy: 1, hand: deck.slice(0,4), deck: deck.slice(4),
+        player: [null,null,null], enemy: [null,null,null],
+        selected:null, message:"Tap a card, then a location."
+      };
+      render();
+    }
+    function cardMarkup(card, owner) {
+      if (!card) return '<div></div>';
+      return `<article class="card ${card.used ? "used" : ""}" data-id="${card.id}" aria-label="${card.name}">
+        <div class="type">${card.ability}</div>
+        <div class="card-title">${card.name}</div>
+        <div class="ability">${abilityText(card.ability)}</div>
+        <div class="power">${card.power}</div>
+      </article>`;
+    }
+    function abilityText(ability) {
+      return {Flying:"Move once",Prowling:"+1 when drawn",Swimming:"+1 per swimmer",Spectral:"Cannot be weakened",Burrowing:"+2 against enemy"}[ability];
+    }
+    function render() {
+      document.getElementById("turn").textContent = state.turn;
+      document.getElementById("energy").textContent = state.energy;
+      document.getElementById("message").textContent = state.message;
+      document.getElementById("hand").innerHTML = state.hand.map((card,i) =>
+        `<article class="card ${state.selected === i ? "selected" : ""}" data-hand="${i}">
+          <div class="type">${card.ability}</div><div class="card-title">${card.name}</div>
+          <div class="ability">${abilityText(card.ability)}</div><div class="power">${power(card,-1)}</div>
+        </article>`).join("");
+      document.getElementById("locations").innerHTML = locationNames.map((name,i) => {
+        const playerPower = state.player[i] ? power(state.player[i],i) : 0;
+        const enemyPower = state.enemy[i] ? power(state.enemy[i],i) : 0;
+        return `<div class="location ${state.selected !== null ? "playable" : ""}" data-location="${i}">
+          <div class="location-name">${name}</div>
+          <div class="score"><span>You ${playerPower}</span><span>CPU ${enemyPower}</span></div>
+        </div>`;
+      }).join("");
+      document.getElementById("player").innerHTML = state.player.map(card => cardMarkup(card,"player")).join("");
+      document.getElementById("enemy").innerHTML = state.enemy.map(card => cardMarkup(card,"enemy")).join("");
+      document.querySelectorAll("[data-hand]").forEach(el => el.addEventListener("click", () => {
+        if (state.energy < 1) { state.message = "No energy left. End the turn."; render(); return; }
+        state.selected = Number(el.dataset.hand);
+        state.message = "Choose a location.";
+        render();
+      }));
+      document.querySelectorAll("[data-location]").forEach(el => el.addEventListener("click", () => {
+        if (state.selected === null) { state.message = "Tap a card first."; return; }
+        playCard(Number(el.dataset.location));
+      }));
+    }
+    function playCard(locationIndex) {
+      if (state.selected === null || state.energy < 1) return;
+      const card = state.hand.splice(state.selected,1)[0];
+      state.selected = null;
+      state.energy -= 1;
+      state.player[locationIndex] = card;
+      state.message = `${card.name} played at ${locationNames[locationIndex]}.`;
+      cpuPlay();
+      render();
+    }
+    function cpuPlay() {
+      const cpuCard = { ...shuffled(library)[0], id:1000+state.turn };
+      const open = state.enemy.map((card,i) => card ? null : i).filter(i => i !== null);
+      if (open.length) state.enemy[open[Math.floor(Math.random()*open.length)]] = cpuCard;
+    }
+    document.getElementById("endTurn").addEventListener("click", () => {
+      if (state.turn >= 6) {
+        finishGame();
+        return;
+      }
+      state.turn += 1;
+      state.energy = 1;
+      if (state.deck.length) state.hand.push(state.deck.shift());
+      state.message = "New turn. Choose a card.";
+      state.selected = null;
+      render();
+    });
+    document.getElementById("newGame").addEventListener("click", newGame);
+    function finishGame() {
+      let playerScore = 0, cpuScore = 0;
+      for (let i=0;i<3;i++) {
+        const p = state.player[i] ? power(state.player[i],i) : 0;
+        const c = state.enemy[i] ? power(state.enemy[i],i) : 0;
+        if (p>c) playerScore++; else if (c>p) cpuScore++;
+      }
+      state.message = playerScore === cpuScore ? `Draw: ${playerScore} locations each.` :
+        playerScore > cpuScore ? `You win ${playerScore}-${cpuScore}!` : `CPU wins ${cpuScore}-${playerScore}.`;
+      render();
+    }
+    newGame();
+  </script>
+</body>
+</html>
